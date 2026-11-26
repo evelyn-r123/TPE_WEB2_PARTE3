@@ -1,8 +1,9 @@
 <?php
+require_once __DIR__ . '/../../config.php';
 
 class Helpers{
 
-  function base64url_encode($data) {
+    function base64url_encode($data) {
             return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
         }
         
@@ -24,12 +25,12 @@ class Helpers{
             );
             
             //Agregamos al payload un tiempo (ES OPCIONAL)
-            $payload['exp'] = time() + 180; //tiempo de 1 minuto para uso práctico
+            $payload['exp'] = time() + 3600; //tiempo de 1 minuto para uso práctico
             
             $header = $this->base64url_encode(json_encode($header));
             $payload = $this->base64url_encode(json_encode($payload));
             
-            $signature = hash_hmac('SHA256', "$header.$payload", true);
+            $signature = hash_hmac('SHA256', "$header.$payload", JWT_SECRET, true);
             $signature = $this->base64url_encode($signature);
             
             $token = "$header.$payload.$signature";
@@ -55,7 +56,7 @@ class Helpers{
             $payload = $token[1];
             $signature = $token[2];
 
-            $new_signature = hash_hmac('SHA256', "$header.$payload", true);
+            $new_signature = hash_hmac('SHA256', "$header.$payload", JWT_SECRET, true);
             $new_signature = $this->base64url_encode($new_signature);
 
             if($signature!=$new_signature) 

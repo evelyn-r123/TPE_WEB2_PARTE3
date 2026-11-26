@@ -35,7 +35,10 @@ class ApiControllerEntrada {
             try {
                 // Obtener todas las tareas del modelo
                 
-                $entradas = $this->model->getEntradas();
+                $sort = $_GET['sort'] ?? null;
+                $order = $_GET['order'] ?? 'ASC';
+
+                $entradas = $this->model->getEntradas($sort, $order);
                 
                 if($entradas){
                     $response = [
@@ -140,6 +143,14 @@ class ApiControllerEntrada {
 
         if($user){
             $entradaNueva = $this->getData();
+            if (!isset($entradaNueva->valor_final) ||
+            empty($entradaNueva->tipo_entrada) ||
+            !isset($entradaNueva->descuento_aplicado) ||
+            empty($entradaNueva->id_cliente)) {
+
+            $this->view->response("Faltan datos obligatorios", 400);
+            return;
+        }
             $cliente = $this->modelcliente->getCliente($entradaNueva->id_cliente); 
 
             if($cliente){
@@ -151,7 +162,7 @@ class ApiControllerEntrada {
                 
             
                 if($lastId){
-                    $this->view->response("Se insertó correctamente con id: $lastId", 200);
+                    $this->view->response("Se insertó correctamente con id: $lastId", 201);
                 }else{
                     $this->view->response("No se pudo insertar correctamente la entrada", 404);
                     die();
@@ -187,15 +198,28 @@ class ApiControllerEntrada {
         }     
     }
 
-        public function editarEntrada($params=null) {
+    public function editarEntrada($params=null) {
         $user = $this->authHelper->currentUser(); 
 
         if($user){
-            $entradaNueva = $this->getData();
-            $cliente = $this->modelcliente->getCliente($entradaNueva->id_cliente); 
             $id = $params[':ID'];
+            $entradaNueva = $this->getData();
+            if (!isset($entradaNueva->valor_final) ||
+                empty($entradaNueva->tipo_entrada) ||
+                !isset($entradaNueva->descuento_aplicado) ||
+                empty($entradaNueva->id_cliente)) {
+
+                $this->view->response("Faltan datos obligatorios", 400);
+                return;
+            }
+            $entrada = $this->model->getEntrada($id);
+
+            if (!$entrada) {
+                $this->view->response("Entrada $id, no encontrada", 404);
+                return;
+            }
+            $cliente = $this->modelcliente->getCliente($entradaNueva->id_cliente); 
             if($cliente){
-                $entradaNueva = $this->getData();         
                 $lastId = $this->model->updateEntrada(
                     $id,
                     $entradaNueva->valor_final, 
@@ -203,9 +227,9 @@ class ApiControllerEntrada {
                     $entradaNueva->descuento_aplicado,
                     $entradaNueva->id_cliente);
             if($lastId){
-                $this->view->response("Se editó correctamente la entrada con id: $lastId", 200);
+                $this->view->response("Se editó correctamente la entrada con id: $id", 200);
             }else{
-                $this->view->response("No se pudo editar la entrada", 404);
+                $this->view->response("No se pudo editar la entrada", 500);
                 die();
             }
             }else{

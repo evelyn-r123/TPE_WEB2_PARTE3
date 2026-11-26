@@ -4,13 +4,33 @@ require_once './app/model/Model.php';
 
 class ModelEntrada extends Model {
 
-    public function getEntradas() {
-        $query = $this->db->prepare(
-            'SELECT entrada.*, cliente.nombre AS nombre_cliente
-            FROM entrada
-            JOIN cliente
-            ON entrada.CLIENTE_id_cliente = cliente.id_cliente'
-        );
+    public function getEntradas($sort = null, $order = 'ASC') {
+
+        $sql = 'SELECT entrada.*, cliente.nombre AS nombre_cliente
+                FROM entrada
+                JOIN cliente
+                ON entrada.CLIENTE_id_cliente = cliente.id_cliente';
+
+        $camposPermitidos = [
+            'id_entrada',
+            'valor_final',
+            'tipo_entrada',
+            'descuento_aplicado',
+            'CLIENTE_id_cliente'
+        ];
+
+        if (in_array($sort, $camposPermitidos, true)) {
+
+            $order = strtoupper($order);
+
+            if ($order !== 'ASC' && $order !== 'DESC') {
+                $order = 'ASC';
+            }
+
+            $sql .= " ORDER BY entrada.$sort $order";
+        }
+
+        $query = $this->db->prepare($sql);
 
         $query->execute();
 

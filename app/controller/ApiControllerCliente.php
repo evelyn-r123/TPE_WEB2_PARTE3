@@ -88,7 +88,13 @@ class ApiControllerCliente {
 
         if($user){
             $clienteNuevo = $this->getData();
-           
+            if (!isset($clienteNuevo->socio) ||
+                empty($clienteNuevo->nombre) ||
+                empty($clienteNuevo->fecha_nacimiento)) {
+
+                $this->view->response("Faltan datos obligatorios", 400);
+                return;
+            }
                 $lastId = $this->model->insertCliente(
                 $clienteNuevo->socio,
                 $clienteNuevo->nombre, 
@@ -96,7 +102,7 @@ class ApiControllerCliente {
 
                 
                 if($lastId){
-                    $this->view->response("Se insertó correctamente con id: $lastId", 200);
+                    $this->view->response("Se insertó correctamente con id: $lastId", 201);
                 }else{
                     $this->view->response("No se pudo insertar correctamente el cliente", 404);
                     die();
@@ -109,6 +115,12 @@ class ApiControllerCliente {
     }
 
     public function deleteCliente($params = null) {
+        $user = $this->authHelper->currentUser();
+
+        if (!$user) {
+            $this->view->response("Sin autorizacion", 401);
+            return;
+        }
         $id = $params[':ID'];
         $cliente = $this->model->getCliente($id);
         if ($cliente) {
@@ -125,13 +137,19 @@ class ApiControllerCliente {
 
         if($user){
             $clienteNuevo = $this->getData();
+            if (!isset($clienteNuevo->socio) ||
+                empty($clienteNuevo->nombre) ||
+                empty($clienteNuevo->fecha_nacimiento)) {
+
+                $this->view->response("Faltan datos obligatorios", 400);
+                return;
+            }
             
             
             $id = $params[':ID'];
 
             $cliente = $this->model->getCliente($id);
-            if ($cliente) {
-                $clienteNuevo = $this->getData();         
+            if ($cliente) {       
                 $lastId = $this->model->updateCliente(
                     $id,
                     $clienteNuevo->socio, 
@@ -141,7 +159,7 @@ class ApiControllerCliente {
                 if($lastId){
                     $this->view->response("Se editó correctamente el cliente con id: $lastId", 200);
                 }else{
-                    $this->view->response("No se pudo editar el cliente", 404);
+                    $this->view->response("No se pudo editar el cliente", 500);
                     die();
                 }
             } else {
